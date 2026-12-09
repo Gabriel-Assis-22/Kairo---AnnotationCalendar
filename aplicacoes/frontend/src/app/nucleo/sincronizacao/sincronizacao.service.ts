@@ -59,10 +59,39 @@ export class SincronizacaoService {
 
   private _timerDebounce: ReturnType<typeof setTimeout> | null = null;
   private _timerRetry: ReturnType<typeof setTimeout> | null = null;
+  private _timerPeriodico: ReturnType<typeof setInterval> | null = null;
   private _callbackAposPull: (() => Promise<void>) | null = null;
 
   registrarCallbackAposSincronizar(cb: () => Promise<void>): void {
     this._callbackAposPull = cb;
+  }
+
+  iniciarSincronizacaoPeriodica(intervaloMs = 10_000): void {
+    this.pararSincronizacaoPeriodica();
+    const intervaloSeguro = Math.max(5_000, intervaloMs);
+
+    this._timerPeriodico = setInterval(() => {
+      if (!this._auth.estaAutenticado() || this._auth.sessaoExpiradaRequerLogin()) return;
+      if (!this._plataforma.estaOnline() || this.sincronizando()) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+
+      void this.sincronizarAgoraAsync(false, true);
+    }, intervaloSeguro);
+  }
+
+  pararSincronizacaoPeriodica(): void {
+    if (this._timerPeriodico) {
+      clearInterval(this._timerPeriodico);
+      this._timerPeriodico = null;
+    }
+    if (this._timerDebounce) {
+      clearTimeout(this._timerDebounce);
+      this._timerDebounce = null;
+    }
+    if (this._timerRetry) {
+      clearTimeout(this._timerRetry);
+      this._timerRetry = null;
+    }
   }
 
   async atualizarContagemFilaAsync(): Promise<void> {
@@ -102,12 +131,14 @@ export class SincronizacaoService {
     await this.sincronizarAgoraAsync(true);
   }
 
-  async sincronizarAgoraAsync(forcarManual = false): Promise<void> {
+  async sincronizarAgoraAsync(forcarManual = false, silencioso = false): Promise<void> {
     if (this.sincronizando()) return;
     if (!this._auth.estaAutenticado()) return;
 
     if (!this._plataforma.estaOnline()) {
-      this.mensagemStatus.set('Sem conexao. Alteracoes permanecem salvas localmente.');
+      if (!silencioso) {
+        this.mensagemStatus.set('Sem conexao. Alteracoes permanecem salvas localmente.');
+      }
       await this.atualizarContagemFilaAsync();
       return;
     }
@@ -121,19 +152,21 @@ export class SincronizacaoService {
     }
 
     this.sincronizando.set(true);
-    this.mensagemStatus.set('Sincronizando dados...');
+    if (!silencioso) {
+      this.mensagemStatus.set('Sincronizando dados...');
+    }
 
     try {
       await this.enviarAnexosPendentesAsync();
-      await this.executarPushEmLotesAsync(forcarManual);
-      await this.executarPullIncrementalAsync();
+      const enviouAlgo = await this.executarPushEmLotesAsync(forcarManual);
+      const recebeuAlteracoes = await this.executarPullIncrementalAsync();
 
       this.ultimaSincronizacaoEm.set(agoraIso());
-      if (this.quantidadeConflitos() === 0) {
+      if (this.quantidadeConflitos() === 0 && (!silencioso || enviouAlgo || recebeuAlteracoes)) {
         this.mensagemStatus.set('Sincronizado com sucesso.');
       }
 
-      if (this._callbackAposPull) {
+      if (this._callbackAposPull && (!silencioso || enviouAlgo || recebeuAlteracoes)) {
         await this._callbackAposPull();
       }
     } catch (erro: unknown) {
@@ -170,7 +203,7 @@ export class SincronizacaoService {
     }
   }
 
-  private async executarPushEmLotesAsync(forcarManual: boolean): Promise<void> {
+  private async executarPushEmLotesAsync(forcarManual: boolean): Promise<boolean> {
     const dispositivoId = await this._plataforma.obterDispositivoIdAsync();
     const agoraMs = Date.now();
     const elegiveis = (await this._repoFila.listarPendentes()).filter((op) => {
@@ -179,6 +212,8 @@ export class SincronizacaoService {
       if (!op.proximaTentativaEm) return true;
       return new Date(op.proximaTentativaEm).getTime() <= agoraMs;
     });
+
+    if (elegiveis.length === 0) return false;
 
     for (let i = 0; i < elegiveis.length; i += TAMANHO_LOTE_PUSH) {
       const lote = elegiveis.slice(i, i + TAMANHO_LOTE_PUSH);
@@ -221,10 +256,12 @@ export class SincronizacaoService {
         throw erro;
       }
     }
+    return true;
   }
 
-  private async executarPullIncrementalAsync(): Promise<void> {
-    let cursor = await this._plataforma.obterCursorSincronizacaoAsync();
+  private async executarPullIncrementalAsync(): Promise<boolean> {
+    const cursorInicial = await this._plataforma.obterCursorSincronizacaoAsync();
+    let cursor = cursorInicial;
     let temMais = true;
     let guardLoop = 0;
 
@@ -237,6 +274,8 @@ export class SincronizacaoService {
       await this._plataforma.salvarCursorSincronizacaoAsync(cursor);
       temMais = dados.temMais;
     }
+
+    return cursor > cursorInicial;
   }
 
   private async mesclarPullNoBancoLocalAsync(dados: PullSincronizacaoResposta): Promise<void> {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { App } from '@capacitor/app';
@@ -99,6 +99,15 @@ import { SincronizacaoService } from '../nucleo/sincronizacao/sincronizacao.serv
             <a routerLink="/app/preferencias" class="kairo-btn kairo-btn-compacto" aria-label="Preferencias">
               Ajustes
             </a>
+
+            <button
+              type="button"
+              class="kairo-btn kairo-btn-compacto kairo-btn-perigo"
+              (click)="confirmarLogout()"
+              aria-label="Encerrar sessao"
+            >
+              Sair
+            </button>
           </div>
         </header>
 
@@ -340,7 +349,7 @@ import { SincronizacaoService } from '../nucleo/sincronizacao/sincronizacao.serv
     }
   `
 })
-export class ShellPrincipalComponent implements OnInit {
+export class ShellPrincipalComponent implements OnInit, OnDestroy {
   readonly auth = inject(AutenticacaoService);
   readonly estado = inject(EstadoKairoService);
   readonly sync = inject(SincronizacaoService);
@@ -355,6 +364,12 @@ export class ShellPrincipalComponent implements OnInit {
       await this.estado.inicializarAposLoginAsync();
     }
 
+    this.auth.iniciarMonitorDeInatividade(() => {
+      // Limpa apenas a memoria (NUNCA o banco local/fila) e redireciona para login.
+      this.estado.limparEstadoEmMemoria();
+      void this._router.navigate(['/entrar']);
+    });
+
     if (this._plataforma.ehAndroid) {
       await App.addListener('backButton', ({ canGoBack }) => {
         if (canGoBack) {
@@ -364,6 +379,10 @@ export class ShellPrincipalComponent implements OnInit {
         }
       });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.auth.pararMonitorDeInatividade();
   }
 
   rotuloStatusSync(): string {

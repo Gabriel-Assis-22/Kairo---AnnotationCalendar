@@ -10,8 +10,9 @@ public sealed class KairoDbContextFactory : IDesignTimeDbContextFactory<KairoDbC
     {
         CarregadorDeEnv.CarregarSeExistir();
 
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Padrao")
+        var connectionStringBruta = Environment.GetEnvironmentVariable("ConnectionStrings__Padrao")
             ?? "Host=localhost;Port=5432;Database=kairo_design;Username=kairo;Password=design_only";
+        var connectionString = NormalizadorConnectionString.Normalizar(connectionStringBruta);
 
         var optionsBuilder = new DbContextOptionsBuilder<KairoDbContext>();
         optionsBuilder.UseNpgsql(connectionString, npgsql =>

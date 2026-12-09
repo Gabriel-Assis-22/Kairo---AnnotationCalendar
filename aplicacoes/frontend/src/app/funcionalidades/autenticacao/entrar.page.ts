@@ -56,6 +56,9 @@ type ModoAuth = 'login' | 'cadastro' | 'recuperacao';
           </button>
         </div>
 
+        @if (auth.motivoDesconexao()) {
+          <div class="kairo-alerta kairo-alerta-info" role="status">{{ auth.motivoDesconexao() }}</div>
+        }
         @if (erro()) {
           <div class="kairo-alerta kairo-alerta-erro" role="alert">{{ erro() }}</div>
         }
@@ -192,7 +195,7 @@ type ModoAuth = 'login' | 'cadastro' | 'recuperacao';
   `
 })
 export class EntrarPage {
-  private readonly _auth = inject(AutenticacaoService);
+  readonly auth = inject(AutenticacaoService);
   private readonly _estado = inject(EstadoKairoService);
   private readonly _router = inject(Router);
 
@@ -233,15 +236,15 @@ export class EntrarPage {
     this.carregando.set(true);
     try {
       if (this.modo() === 'login') {
-        await this._auth.loginAsync(this.email.trim(), this.senha);
+        await this.auth.loginAsync(this.email.trim(), this.senha);
         await this._estado.inicializarAposLoginAsync();
         await this._router.navigate(['/app/inicio']);
       } else if (this.modo() === 'cadastro') {
-        await this._auth.registrarAsync(this.nome.trim(), this.email.trim(), this.senha);
+        await this.auth.registrarAsync(this.nome.trim(), this.email.trim(), this.senha);
         await this._estado.inicializarAposLoginAsync();
         await this._router.navigate(['/app/inicio']);
       } else {
-        const msg = await this._auth.solicitarRecuperacaoSenhaAsync(this.email.trim());
+        const msg = await this.auth.solicitarRecuperacaoSenhaAsync(this.email.trim());
         this.sucesso.set(msg);
       }
     } catch (e: unknown) {

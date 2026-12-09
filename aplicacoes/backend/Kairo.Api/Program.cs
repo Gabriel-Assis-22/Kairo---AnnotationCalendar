@@ -6,6 +6,7 @@ using Kairo.Core;
 using Kairo.Core.Comum.Constantes;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -19,6 +20,20 @@ using Serilog;
 CarregadorDeEnv.CarregarSeExistir();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Respeita a porta dinamica injetada pela Render em producao (quando presente).
+var portaRender = Environment.GetEnvironmentVariable("PORT");
+if (!builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(portaRender))
+{
+    builder.WebHost.UseUrls($"http://+:{portaRender}");
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Host.UseSerilog((contexto, configuracao) =>
 {
@@ -141,7 +156,8 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-var connectionString = builder.Configuration.GetConnectionString("Padrao")!;
+var connectionString = NormalizadorConnectionString.Normalizar(
+    builder.Configuration.GetConnectionString("Padrao")!);
 builder.Services.AddHealthChecks()
     .AddNpgSql(connectionString, name: "postgresql", tags: ["ready"]);
 
@@ -156,6 +172,7 @@ builder.Services.AddOpenTelemetry()
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelacaoEExcecaoMiddleware>();
 
 app.UseSerilogRequestLogging(options =>

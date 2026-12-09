@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import {
   Anexo,
   Anotacao,
@@ -153,6 +154,8 @@ export class EstadoKairoService {
     } else {
       void this._sync.sincronizarAgoraAsync(false);
     }
+
+    this._sync.iniciarSincronizacaoPeriodica(environment.intervaloSyncAutomaticoMs);
   }
 
   async carregarDadosLocaisAsync(): Promise<void> {
@@ -294,6 +297,7 @@ export class EstadoKairoService {
   }
 
   limparEstadoEmMemoria(): void {
+    this._sync.pararSincronizacaoPeriodica();
     this.espacos.set([]);
     this.quadros.set([]);
     this.colunas.set([]);

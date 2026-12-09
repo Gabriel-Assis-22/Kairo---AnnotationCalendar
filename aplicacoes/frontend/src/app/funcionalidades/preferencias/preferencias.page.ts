@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import {
   EstiloDeSuperficie,
   PALETAS_DISPONIVEIS,
@@ -129,6 +130,14 @@ import { SincronizacaoService } from '../../nucleo/sincronizacao/sincronizacao.s
               <dt>Ultima sincronizacao</dt>
               <dd>{{ sync.ultimaSincronizacaoEm() ? formatarDataHora(sync.ultimaSincronizacaoEm()) : 'Ainda nao sincronizado' }}</dd>
             </div>
+            <div>
+              <dt>Sync automatico</dt>
+              <dd>A cada {{ intervaloSyncSegundos }}s</dd>
+            </div>
+            <div>
+              <dt>Expiracao por inatividade</dt>
+              <dd>{{ timeoutSessaoMinutos }} min (preserva dados locais)</dd>
+            </div>
           </dl>
 
           @if (sync.mensagemStatus()) {
@@ -168,11 +177,31 @@ import { SincronizacaoService } from '../../nucleo/sincronizacao/sincronizacao.s
             <p class="kairo-texto-suave">
               {{ auth.usuario()?.nome }} ({{ auth.usuario()?.email }})
             </p>
-            <button type="button" class="kairo-btn kairo-btn-perigo" (click)="sair()">Encerrar sessao</button>
+            <button type="button" class="kairo-btn kairo-btn-perigo" (click)="abrirConfirmacaoLogout()">Encerrar sessao</button>
           </div>
         </section>
       </div>
     </div>
+
+    @if (exibirModalLogout()) {
+      <div class="kairo-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pref-titulo-logout">
+        <div class="kairo-modal-painel superficie-regional">
+          <h2 id="pref-titulo-logout">Encerrar sessao?</h2>
+          @if (pendenciasLogout() > 0) {
+            <div class="kairo-alerta kairo-alerta-erro">
+              Voce possui {{ pendenciasLogout() }} alteracao(oes) local(is) ainda nao sincronizadas.
+              Ao encerrar manualmente, os dados locais serao removidos deste dispositivo.
+            </div>
+          } @else {
+            <p class="kairo-texto-suave">Os dados locais serao removidos deste dispositivo ao sair.</p>
+          }
+          <div class="acoes-modal">
+            <button type="button" class="kairo-btn" (click)="exibirModalLogout.set(false)">Cancelar</button>
+            <button type="button" class="kairo-btn kairo-btn-perigo" (click)="sair()">Confirmar saida</button>
+          </div>
+        </div>
+      </div>
+    }
   `,
   styles: `
     .grade-preferencias {
@@ -276,6 +305,12 @@ import { SincronizacaoService } from '../../nucleo/sincronizacao/sincronizacao.s
       margin: 0 0 0.25rem;
       font-size: 1rem;
     }
+    .acoes-modal {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--espaco-2);
+      margin-top: var(--espaco-4);
+    }
 
     @media (min-width: 840px) {
       .grade-preferencias {
@@ -297,6 +332,10 @@ export class PreferenciasPage {
   private readonly _router = inject(Router);
 
   readonly paletas = PALETAS_DISPONIVEIS;
+  readonly intervaloSyncSegundos = Math.round(environment.intervaloSyncAutomaticoMs / 1000);
+  readonly timeoutSessaoMinutos = environment.timeoutSessaoInativaMinutos;
+  readonly exibirModalLogout = signal(false);
+  readonly pendenciasLogout = signal(0);
   readonly opcoesTema: Array<{ valor: TemaVisual; rotulo: string }> = [
     { valor: 'Sistema', rotulo: 'Sistema' },
     { valor: 'Claro', rotulo: 'Claro' },
@@ -330,7 +369,14 @@ export class PreferenciasPage {
     await this.sync.reenviarFalhasManualAsync();
   }
 
+  async abrirConfirmacaoLogout(): Promise<void> {
+    const pendencias = await this.auth.contarPendenciasAntesDeSairAsync();
+    this.pendenciasLogout.set(pendencias);
+    this.exibirModalLogout.set(true);
+  }
+
   async sair(): Promise<void> {
+    this.exibirModalLogout.set(false);
     await this.auth.logoutAsync();
     this.estado.limparEstadoEmMemoria();
     await this._router.navigate(['/entrar']);

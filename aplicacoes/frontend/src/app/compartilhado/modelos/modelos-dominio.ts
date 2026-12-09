@@ -34,6 +34,7 @@ export interface SessaoLocal {
   id: string; // sempre 'ativa'
   usuario: UsuarioResumo;
   ultimaAutenticacaoEm: string;
+  ultimaAtividadeEm?: string;
 }
 
 export interface AutenticacaoResposta {

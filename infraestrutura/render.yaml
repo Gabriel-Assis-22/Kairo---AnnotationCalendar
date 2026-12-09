@@ -24,8 +24,10 @@ services:
       - key: Cors__OrigensPermitidas__0
         sync: false
       - key: Cors__OrigensPermitidas__1
-        value: https://localhost
+        value: http://localhost
       - key: Cors__OrigensPermitidas__2
+        value: https://localhost
+      - key: Cors__OrigensPermitidas__3
         value: capacitor://localhost
       - key: Cookies__SameSiteCrossSite
         value: "true"

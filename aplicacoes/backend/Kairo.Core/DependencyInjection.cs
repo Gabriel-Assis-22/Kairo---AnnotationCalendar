@@ -24,8 +24,9 @@ public static class DependencyInjection
         services.Configure<OpcoesArmazenamento>(configuration.GetSection(OpcoesArmazenamento.Secao));
         services.AddSingleton(TimeProvider.System);
 
-        var connectionString = configuration.GetConnectionString("Padrao")
+        var connectionStringBruta = configuration.GetConnectionString("Padrao")
             ?? throw new InvalidOperationException("ConnectionStrings:Padrao nao configurada.");
+        var connectionString = NormalizadorConnectionString.Normalizar(connectionStringBruta);
 
         services.AddDbContext<KairoDbContext>(options =>
         {
