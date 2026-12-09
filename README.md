@@ -20,6 +20,7 @@ Android / Capacitor (APK/Play) ──┘                 │
 - **Banco de dados:** PostgreSQL (sem SQL Server; sem Dapper no MVP).
 
 Mais detalhes em:
+- [Guia Rapido de Desenvolvimento, Android Studio e APK](documentacao/guia-operacional-dev-e-release.md)
 - [Visao Geral da Arquitetura](documentacao/arquitetura/visao-geral.md)
 - [Protocolo de Sincronizacao](documentacao/sincronizacao/protocolo-sincronizacao.md)
 - [Decisoes Arquiteturais (ADRs)](documentacao/decisoes/)
