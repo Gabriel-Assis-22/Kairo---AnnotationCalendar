@@ -1,0 +1,53 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.log
+armazenamento/
+
+# Node / Angular / Ionic
+node_modules/
+dist/
+.angular/
+.cache/
+*.tsbuildinfo
+
+# Capacitor / Android
+aplicacoes/frontend/android/app/build/
+aplicacoes/frontend/android/build/
+aplicacoes/frontend/android/.gradle/
+aplicacoes/frontend/android/local.properties
+aplicacoes/frontend/android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+google-services.json
+
+# Segredos, certificados, bancos locais e configuracoes de ambiente
+.env
+.env.*
+!.env.example
+appsettings.*.json
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.crt
+*.db
+*.sqlite
+*.sqlite3
+migracao*.sql
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

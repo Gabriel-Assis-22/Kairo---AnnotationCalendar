@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Bloqueia HTTP sem TLS para qualquer dominio externo (producao sempre HTTPS) -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Permite HTTP apenas para localhost/127.0.0.1 durante testes locais via adb reverse -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

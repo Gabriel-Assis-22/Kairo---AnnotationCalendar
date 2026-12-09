@@ -1,0 +1,43 @@
+/* Tema Glass — opcional, aplicado apenas a superficies estruturais por regiao.
+ * Listas longas, cards internos repetitivos e campos de formulario permanecem solidos
+ * para garantir legibilidade, contraste e fluidez em Android intermediario.
+ */
+
+:root.estilo-glass body {
+  background-color: var(--cor-fundo-principal);
+  background-image: var(--cor-fundo-gradiente);
+  background-attachment: fixed;
+}
+
+:root.estilo-glass .superficie-regional {
+  background: var(--glass-fundo);
+  border: 1px solid var(--glass-borda);
+  box-shadow: var(--glass-sombra);
+  backdrop-filter: blur(var(--glass-desfoque));
+  -webkit-backdrop-filter: blur(var(--glass-desfoque));
+}
+
+/* Fallback obrigatorio quando backdrop-filter nao e suportado */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root.estilo-glass .superficie-regional {
+    background: var(--glass-fundo-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Reducao manual ou preferencia do sistema desativa blur pesado preservando contraste */
+:root.efeitos-reduzidos.estilo-glass .superficie-regional,
+:root.efeitos-reduzidos .superficie-regional {
+  background: var(--glass-fundo-fallback);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  :root.estilo-glass .superficie-regional {
+    background: var(--glass-fundo-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

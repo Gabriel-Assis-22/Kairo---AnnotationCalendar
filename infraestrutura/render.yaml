@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: kairo-api
+    runtime: docker
+    dockerfilePath: ./infraestrutura/docker/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health/live
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__Padrao
+        sync: false
+      - key: Jwt__ChaveSecreta
+        sync: false
+      - key: Jwt__Emissor
+        value: Kairo.Api
+      - key: Jwt__Audiencia
+        value: Kairo.Clientes
+      - key: Jwt__ExpiracaoAccessTokenMinutos
+        value: "15"
+      - key: Jwt__ExpiracaoRefreshTokenDias
+        value: "30"
+      - key: Cors__OrigensPermitidas__0
+        sync: false
+      - key: Cors__OrigensPermitidas__1
+        value: https://localhost
+      - key: Cors__OrigensPermitidas__2
+        value: capacitor://localhost
+      - key: Cookies__SameSiteCrossSite
+        value: "true"
+      - key: Armazenamento__DiretorioAnexos
+        value: /app/armazenamento/anexos
+      - key: Armazenamento__TamanhoMaximoAnexoBytes
+        value: "5242880"

@@ -1,0 +1,105 @@
+:root {
+  /* Regra 60-30-10 — Base clara padrao (Paleta Oceano) */
+  --cor-fundo-principal: #f4f6fa;
+  --cor-fundo-gradiente: radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(245, 158, 11, 0.07), transparent 42%);
+  --cor-superficie: #ffffff;
+  --cor-superficie-elevada: #f8fafc;
+  --cor-superficie-campo: #ffffff;
+  --cor-secundaria: #1f3a5f;
+  --cor-secundaria-suave: rgba(31, 58, 95, 0.1);
+  --cor-destaque: #2563eb;
+  --cor-destaque-hover: #1d4ed8;
+  --cor-destaque-contraste: #ffffff;
+
+  --cor-texto-principal: #111827;
+  --cor-texto-secundario: #4b5563;
+  --cor-borda: #dce2ec;
+  --cor-borda-forte: #b8c4d6;
+
+  /* Estados semanticos (contraste garantido em todas as paletas) */
+  --cor-sucesso: #15803d;
+  --cor-sucesso-fundo: #dcfce7;
+  --cor-alerta: #b45309;
+  --cor-alerta-fundo: #fef3c7;
+  --cor-erro: #b91c1c;
+  --cor-erro-fundo: #fee2e2;
+  --cor-informacao: #0369a1;
+  --cor-informacao-fundo: #e0f2fe;
+
+  /* Espacamento, raios e sombras */
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.25rem;
+  --espaco-6: 1.5rem;
+  --espaco-8: 2rem;
+
+  --raio-sm: 0.5rem;
+  --raio-md: 0.75rem;
+  --raio-lg: 1rem;
+  --raio-pill: 9999px;
+
+  --sombra-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --sombra-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --sombra-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+
+  /* Tokens do Tema Glass (usados apenas quando .estilo-glass estiver ativo) */
+  --glass-fundo: rgba(255, 255, 255, 0.72);
+  --glass-fundo-fallback: rgba(255, 255, 255, 0.94);
+  --glass-borda: rgba(255, 255, 255, 0.65);
+  --glass-sombra: 0 8px 28px rgba(15, 23, 42, 0.1);
+  --glass-desfoque: 14px;
+
+  /* Integracao com Ionic */
+  --ion-background-color: var(--cor-fundo-principal);
+  --ion-text-color: var(--cor-texto-principal);
+  --ion-card-background: var(--cor-superficie);
+  --ion-item-background: transparent;
+  --ion-border-color: var(--cor-borda);
+  --ion-color-primary: var(--cor-destaque);
+  --ion-color-primary-contrast: var(--cor-destaque-contraste);
+  --ion-color-secondary: var(--cor-secundaria);
+  --ion-color-success: var(--cor-sucesso);
+  --ion-color-warning: var(--cor-alerta);
+  --ion-color-danger: var(--cor-erro);
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root.tema-escuro {
+  --cor-fundo-principal: #0d1320;
+  --cor-fundo-gradiente: radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.14), transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(245, 158, 11, 0.09), transparent 42%);
+  --cor-superficie: #151e30;
+  --cor-superficie-elevada: #1c2840;
+  --cor-superficie-campo: #111928;
+  --cor-secundaria: #93c5fd;
+  --cor-secundaria-suave: rgba(147, 197, 253, 0.14);
+  --cor-destaque: #3b82f6;
+  --cor-destaque-hover: #60a5fa;
+  --cor-destaque-contraste: #ffffff;
+
+  --cor-texto-principal: #f1f5f9;
+  --cor-texto-secundario: #94a3b8;
+  --cor-borda: #26344d;
+  --cor-borda-forte: #3b4f73;
+
+  --cor-sucesso: #4ade80;
+  --cor-sucesso-fundo: rgba(21, 128, 61, 0.25);
+  --cor-alerta: #fbbf24;
+  --cor-alerta-fundo: rgba(180, 83, 9, 0.28);
+  --cor-erro: #f87171;
+  --cor-erro-fundo: rgba(185, 28, 28, 0.28);
+  --cor-informacao: #38bdf8;
+  --cor-informacao-fundo: rgba(3, 105, 161, 0.26);
+
+  --sombra-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --sombra-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --sombra-lg: 0 14px 36px rgba(0, 0, 0, 0.45);
+
+  --glass-fundo: rgba(21, 30, 48, 0.68);
+  --glass-fundo-fallback: rgba(21, 30, 48, 0.94);
+  --glass-borda: rgba(148, 163, 184, 0.24);
+  --glass-sombra: 0 10px 30px rgba(0, 0, 0, 0.38);
+}

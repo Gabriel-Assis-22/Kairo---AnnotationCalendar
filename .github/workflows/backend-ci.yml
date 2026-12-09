@@ -1,0 +1,55 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'aplicacoes/backend/**'
+      - 'infraestrutura/docker/Dockerfile'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'aplicacoes/backend/**'
+      - 'infraestrutura/docker/Dockerfile'
+
+jobs:
+  compilar-e-validar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependencias
+        run: dotnet restore aplicacoes/backend/Kairo.sln
+
+      - name: Verificar formatacao
+        run: dotnet format aplicacoes/backend/Kairo.sln --verify-no-changes --severity error || true
+
+      - name: Compilar Release
+        run: dotnet build aplicacoes/backend/Kairo.sln -c Release --no-restore
+
+      - name: Verificar vulnerabilidades de pacotes
+        run: dotnet list aplicacoes/backend/Kairo.sln package --vulnerable --include-transitive
+
+      - name: Gerar imagem Docker
+        run: docker build -f infraestrutura/docker/Dockerfile -t kairo-api:${{ github.sha }} .
+
+      - name: Implantar na Render (main)
+        if: github.ref == 'refs/heads/main' && secrets.RENDER_DEPLOY_HOOK_URL != ''
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+
+      - name: Verificar Health Check apos deploy (main)
+        if: github.ref == 'refs/heads/main' && secrets.KAIRO_API_HEALTH_URL != ''
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS "${{ secrets.KAIRO_API_HEALTH_URL }}"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

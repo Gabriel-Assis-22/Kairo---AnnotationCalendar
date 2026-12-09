@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: kairo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env na raiz}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env na raiz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env na raiz}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kairo_postgres_dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: infraestrutura/docker/Dockerfile
+    container_name: kairo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Padrao: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__ChaveSecreta: ${Jwt__ChaveSecreta:?Defina Jwt__ChaveSecreta no arquivo .env na raiz}
+      Jwt__Emissor: ${Jwt__Emissor:-Kairo.Api}
+      Jwt__Audiencia: ${Jwt__Audiencia:-Kairo.Clientes}
+      Jwt__ExpiracaoAccessTokenMinutos: ${Jwt__ExpiracaoAccessTokenMinutos:-15}
+      Jwt__ExpiracaoRefreshTokenDias: ${Jwt__ExpiracaoRefreshTokenDias:-30}
+      Cors__OrigensPermitidas__0: ${Cors__OrigensPermitidas__0:-http://localhost:4200}
+      Cors__OrigensPermitidas__1: ${Cors__OrigensPermitidas__1:-http://localhost:8100}
+      Cors__OrigensPermitidas__2: ${Cors__OrigensPermitidas__2:-http://localhost}
+      Cors__OrigensPermitidas__3: ${Cors__OrigensPermitidas__3:-https://localhost}
+      Cors__OrigensPermitidas__4: ${Cors__OrigensPermitidas__4:-capacitor://localhost}
+      Cookies__SameSiteCrossSite: ${Cookies__SameSiteCrossSite:-false}
+      Armazenamento__DiretorioAnexos: /app/armazenamento/anexos
+      Armazenamento__TamanhoMaximoAnexoBytes: ${Armazenamento__TamanhoMaximoAnexoBytes:-5242880}
+    ports:
+      - "5080:8080"
+    volumes:
+      - kairo_anexos_dados:/app/armazenamento/anexos
+
+volumes:
+  kairo_postgres_dados:
+  kairo_anexos_dados:
