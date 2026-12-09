@@ -195,7 +195,7 @@ import { SincronizacaoService } from '../nucleo/sincronizacao/sincronizacao.serv
     }
     .area-principal {
       flex: 1;
-      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     }
     .tabs-mobile {
       position: fixed;

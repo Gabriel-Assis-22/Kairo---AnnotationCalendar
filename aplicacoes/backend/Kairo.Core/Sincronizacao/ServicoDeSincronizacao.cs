@@ -72,7 +72,9 @@ public sealed class ServicoDeSincronizacao : IServicoDeSincronizacao
             var jaProcessada = await _contexto.OperacoesSincronizacaoProcessadas
                 .AsNoTracking()
                 .FirstOrDefaultAsync(
-                    o => o.UsuarioId == usuarioId && o.IdOperacao == operacao.IdOperacao,
+                    o => o.UsuarioId == usuarioId
+                        && o.IdOperacao == operacao.IdOperacao
+                        && o.Estado != EstadoSincronizacaoOperacao.Rejeitada,
                     cancellationToken);
 
             if (jaProcessada is not null)
@@ -111,18 +113,23 @@ public sealed class ServicoDeSincronizacao : IServicoDeSincronizacao
             if (resultado.Estado is EstadoSincronizacaoOperacao.ConflitoMesclado or EstadoSincronizacaoOperacao.ConflitoCopiaCriada)
                 conflitos++;
 
-            var registro = new OperacaoSincronizacaoProcessada(
-                usuarioId,
-                operacao.IdOperacao,
-                request.DispositivoId,
-                operacao.TipoEntidade,
-                operacao.EntidadeId,
-                resultado.Estado,
-                JsonSerializer.Serialize(resultado, OpcoesJson),
-                agora);
+            // Registra na tabela de idempotencia apenas operacoes efetivamente aplicadas,
+            // permitindo que operacoes rejeitadas possam ser corrigidas e reenviadas.
+            if (resultado.Estado != EstadoSincronizacaoOperacao.Rejeitada)
+            {
+                var registro = new OperacaoSincronizacaoProcessada(
+                    usuarioId,
+                    operacao.IdOperacao,
+                    request.DispositivoId,
+                    operacao.TipoEntidade,
+                    operacao.EntidadeId,
+                    resultado.Estado,
+                    JsonSerializer.Serialize(resultado, OpcoesJson),
+                    agora);
 
-            await _contexto.OperacoesSincronizacaoProcessadas.AddAsync(registro, cancellationToken);
-            await _contexto.SaveChangesAsync(cancellationToken);
+                await _contexto.OperacoesSincronizacaoProcessadas.AddAsync(registro, cancellationToken);
+                await _contexto.SaveChangesAsync(cancellationToken);
+            }
 
             resultados.Add(resultado);
         }

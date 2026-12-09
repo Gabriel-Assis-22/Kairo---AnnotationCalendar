@@ -205,6 +205,7 @@ export class SincronizacaoService {
           } else {
             original.estado = 'ComConflito';
             original.ultimoErro = res.mensagem ?? 'Operacao rejeitada pelo servidor.';
+            this.mensagemStatus.set(original.ultimoErro);
             await this._repoFila.salvar(original);
           }
         }

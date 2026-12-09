@@ -2,17 +2,26 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
 body {
   margin: 0;
   padding: 0;
+  position: static;
+  width: 100%;
+  height: auto;
+  max-height: none;
   min-height: 100%;
+  transform: none;
   background-color: var(--cor-fundo-principal);
   color: var(--cor-texto-principal);
   font-family: var(--ion-font-family);
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: auto;
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
   -webkit-font-smoothing: antialiased;
 }
 

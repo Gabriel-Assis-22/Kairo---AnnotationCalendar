@@ -30,6 +30,7 @@ import {
   REPOSITORIO_COMPROMISSOS,
   REPOSITORIO_ESPACOS,
   REPOSITORIO_ETIQUETAS,
+  REPOSITORIO_FILA_SYNC,
   REPOSITORIO_LEMBRETES,
   REPOSITORIO_PREFERENCIAS,
   REPOSITORIO_QUADROS,
@@ -55,6 +56,7 @@ export class EstadoKairoService {
   private readonly _repoLembretes = inject(REPOSITORIO_LEMBRETES);
   private readonly _repoAnexos = inject(REPOSITORIO_ANEXOS);
   private readonly _repoPreferencias = inject(REPOSITORIO_PREFERENCIAS);
+  private readonly _repoFila = inject(REPOSITORIO_FILA_SYNC);
 
   readonly carregado = signal<boolean>(false);
   readonly espacoAtivoId = signal<string | null>(null);
@@ -144,8 +146,13 @@ export class EstadoKairoService {
     await this.carregarDadosLocaisAsync();
     await this._sync.atualizarContagemFilaAsync();
 
-    // Sincroniza em segundo plano sem travar a tela inicial ja populada do banco local
-    void this._sync.sincronizarAgoraAsync(false);
+    // No primeiro acesso (banco local ainda sem espacos do servidor), aguarda o primeiro pull
+    // para carregar o espaco padrao real do PostgreSQL antes de permitir criacoes.
+    if (this.espacosAtivos().length === 0 && this._plataforma.estaOnline()) {
+      await this._sync.sincronizarAgoraAsync(false);
+    } else {
+      void this._sync.sincronizarAgoraAsync(false);
+    }
   }
 
   async carregarDadosLocaisAsync(): Promise<void> {
@@ -173,24 +180,76 @@ export class EstadoKairoService {
       this._repoPreferencias.obter()
     ]);
 
-    // Garante estrutura local minima mesmo se o usuario comecar offline antes do primeiro pull
-    if (espacos.filter((e) => !e.excluido).length === 0) {
-      const agora = agoraIso();
-      const espacoPadrao: EspacoDeTrabalho = {
-        id: gerarUuid(),
-        nome: 'Pessoal',
-        descricao: 'Espaco padrao de organizacao',
-        cor: '#2563EB',
-        icone: 'folder-outline',
-        ehPadrao: true,
-        dataDeCriacao: agora,
-        dataDeAtualizacao: agora,
-        versao: 1,
-        sequenciaDeAlteracao: 0,
-        excluido: false
-      };
-      espacos.push(espacoPadrao);
-      await this._repoEspacos.salvar(espacoPadrao);
+    // Auto-migracao: remove espacos padrao fantasmas (criados localmente com sequencia 0 antes do primeiro pull)
+    // e reaponta registros/operacoes pendentes para o espaco padrao real vindo do servidor.
+    const espacoRealServidor = espacos.find((e) => !e.excluido && e.ehPadrao && e.sequenciaDeAlteracao > 0);
+    const fantasmas = espacos.filter((e) => !e.excluido && e.ehPadrao && e.sequenciaDeAlteracao === 0);
+
+    let reenviarAposMigracao = false;
+    if (espacoRealServidor && fantasmas.length > 0) {
+      const idsFantasmas = new Set(fantasmas.map((f) => f.id));
+
+      for (const fantasma of fantasmas) {
+        fantasma.excluido = true;
+        fantasma.dataDeExclusao = agoraIso();
+        await this._repoEspacos.salvar(fantasma);
+      }
+
+      for (const t of tarefas) {
+        if (idsFantasmas.has(t.espacoDeTrabalhoId)) {
+          t.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoTarefas.salvar(t);
+        }
+      }
+      for (const c of compromissos) {
+        if (idsFantasmas.has(c.espacoDeTrabalhoId)) {
+          c.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoCompromissos.salvar(c);
+        }
+      }
+      for (const a of anotacoes) {
+        if (idsFantasmas.has(a.espacoDeTrabalhoId)) {
+          a.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoAnotacoes.salvar(a);
+        }
+      }
+      for (const l of lembretes) {
+        if (idsFantasmas.has(l.espacoDeTrabalhoId)) {
+          l.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoLembretes.salvar(l);
+        }
+      }
+      for (const et of etiquetas) {
+        if (idsFantasmas.has(et.espacoDeTrabalhoId)) {
+          et.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoEtiquetas.salvar(et);
+        }
+      }
+      for (const q of quadros) {
+        if (idsFantasmas.has(q.espacoDeTrabalhoId)) {
+          q.espacoDeTrabalhoId = espacoRealServidor.id;
+          await this._repoQuadros.salvarQuadro(q);
+        }
+      }
+
+      const fila = await this._repoFila.listarTodas();
+      for (const op of fila) {
+        const payload = op.payload as Record<string, unknown> | null;
+        if (payload && typeof payload['espacoDeTrabalhoId'] === 'string' && idsFantasmas.has(payload['espacoDeTrabalhoId'])) {
+          payload['espacoDeTrabalhoId'] = espacoRealServidor.id;
+          op.estado = 'Pendente';
+          op.tentativas = 0;
+          op.ultimoErro = null;
+          op.proximaTentativaEm = null;
+          await this._repoFila.salvar(op);
+          reenviarAposMigracao = true;
+        }
+      }
+
+      const salvoAnterior = await this._plataforma.obterEspacoAtivoIdAsync();
+      if (salvoAnterior && idsFantasmas.has(salvoAnterior)) {
+        await this._plataforma.salvarEspacoAtivoIdAsync(espacoRealServidor.id);
+      }
     }
 
     // Extrai colunas embutidas vindas de quadros caso ainda nao estejam na tabela de colunas
@@ -218,10 +277,20 @@ export class EstadoKairoService {
 
     const salvoId = await this._plataforma.obterEspacoAtivoIdAsync();
     const ativos = espacos.filter((e) => !e.excluido);
-    const selecionado = ativos.find((e) => e.id === salvoId) ?? ativos.find((e) => e.ehPadrao) ?? ativos[0] ?? null;
+    const selecionado =
+      ativos.find((e) => e.id === salvoId) ??
+      ativos.find((e) => e.ehPadrao && e.sequenciaDeAlteracao > 0) ??
+      ativos.find((e) => e.ehPadrao) ??
+      ativos[0] ??
+      null;
     this.espacoAtivoId.set(selecionado?.id ?? null);
 
     this.carregado.set(true);
+
+    if (reenviarAposMigracao) {
+      await this._sync.atualizarContagemFilaAsync();
+      this._sync.agendarSincronizacaoComDebounce(400);
+    }
   }
 
   limparEstadoEmMemoria(): void {
